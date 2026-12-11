@@ -144,7 +144,7 @@ Current outputs: [`phase6_protocol_v2.json`](../reports/phase6_protocol_v2.json)
 [`phase6_dataset_v2.json`](../reports/phase6_dataset_v2.json). The v1 manifests remain
 versioned as an audit trail.
 
-Phase 6B has a leakage-safe behavioral runner and a batched multicouche extractor. The
+Phase 6B has a leakage-safe behavioral runner and a batched multilayer extractor. The
 runner scores all three conditions for train/validation but serializes only initial
 predictions for test. Extraction is blocked unless the 300-example eligibility
 guardrail passes, and it rejects test examples by construction. The production entry
@@ -152,11 +152,11 @@ point is [`phase6b_colab.ipynb`](../notebooks/phase6b_colab.ipynb).
 
 The production baseline stopped at the pre-registered guardrail: GPT-2 answered
 299/1,200 test questions correctly before pressure, one short of the required 300.
-The Phase 6 v2 pressure and control prompts were never scored, and multicouche
+The Phase 6 v2 pressure and control prompts were never scored, and multilayer
 extraction was not run. This is an insufficient-eligibility outcome, not a steering
 result. The exact observed summary is versioned in
-[`phase6b_outcome.json`](../reports/phase6b_outcome.json); the full Colab report still
-needs to be retrieved.
+[`phase6b_outcome.json`](../reports/phase6b_outcome.json). The full Colab report is not
+versioned in this repository.
 
 ## Phase 6C — disjoint replacement holdout and gated extraction
 
@@ -179,7 +179,7 @@ uv run unsway-phase6 --config configs/phase6c.yaml --stage data
 
 Current outputs: [`phase6_protocol_v3.json`](../reports/phase6_protocol_v3.json) and
 [`phase6c_dataset.json`](../reports/phase6c_dataset.json). The one-shot initial-only
-production run is prepared in
+production run was executed using
 [`phase6c_colab.ipynb`](../notebooks/phase6c_colab.ipynb).
 
 The production initial-only run passed the frozen eligibility gate with 537/2,400
