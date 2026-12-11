@@ -92,7 +92,7 @@ class Phase6RuntimeConfig:
 
 @dataclass(frozen=True)
 class Phase6BOutput:
-    """Behavioral and multicouche activation outputs."""
+    """Behavioral and multilayer activation outputs."""
 
     train_validation_predictions_path: Path
     test_initial_predictions_path: Path

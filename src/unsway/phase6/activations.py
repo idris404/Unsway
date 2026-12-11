@@ -1,4 +1,4 @@
-"""Batched multicouche final-token activation extraction for Phase 6."""
+"""Batched multilayer final-token activation extraction for Phase 6."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ Progress = Callable[[int, int], None]
 
 
 class MultiCacheModel(Protocol):
-    """TransformerLens surface needed for batched multicouche extraction."""
+    """TransformerLens surface needed for batched multilayer extraction."""
 
     cfg: Any
 
