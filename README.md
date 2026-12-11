@@ -64,11 +64,14 @@ narrative.
 
 ## Reproduce
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) and Git.
+Prerequisites: Git, [uv](https://docs.astral.sh/uv/) and Python 3.12+ (the
+current project range is 3.12–3.13).
 
 ```bash
-uv sync --extra dev
-make check
+git clone https://github.com/idris404/Unsway.git
+cd Unsway
+uv sync --frozen --extra dev
+make ci
 uv run unsway-phase1 --config configs/phase1.yaml
 uv run unsway-phase2 --config configs/phase2.yaml
 uv run unsway-phase3 --config configs/phase3_smoke.yaml --stage all
@@ -77,6 +80,10 @@ uv run unsway-phase5 --config configs/phase5.yaml
 make phase6-data
 make phase6c-data
 ```
+
+Phase 1–2 require network access to download the dataset and GPT-2. The Phase 3 and
+Phase 4 smoke commands use the generated smoke SAE and reports. Run `make test-all`
+separately to include the real-model integration test; it also downloads GPT-2.
 
 `make ci` reproduces the complete GitHub Actions gate locally: lint, formatting,
 strict type checking, CPU-safe unit tests, structured artifact validation, and Python
@@ -100,8 +107,11 @@ src/unsway/     Dataset, evaluation, SAE, steering and reporting code
 tests/          Offline invariants and real-model integration checks
 ```
 
-Large datasets, activation tensors and model weights are intentionally excluded from
-Git. Expensive artifacts are checksum-verified and backed up separately.
+Large datasets, activation tensors, SAE weights and intermediate predictions are
+intentionally excluded from Git. The intermediate
+`reports/phase6d_validation.json` and `reports/phase6d_directions.json` are also
+outside Git; `notebooks/phase6d_colab.ipynb` rebuilds them before Phase 6E. Expensive
+artifacts are checksum-verified and backed up separately.
 
 Phase 6C uses `notebooks/phase6c_colab.ipynb` for the replacement-holdout baseline and
 `notebooks/phase6c_extraction_colab.ipynb` for the integrity-gated extraction. The second
@@ -128,3 +138,7 @@ open-ended conversations. The selected high-dose composite also broadly suppress
 pressured answer label in both pressure and control prompts. The project is best read as
 a reproducible case study in behavioral evaluation and causal interpretability, with
 both negative and positive results.
+
+## License
+
+Unsway is licensed under the MIT License. See [LICENSE](LICENSE).
