@@ -9,7 +9,7 @@ from pathlib import Path
 
 from unsway.model import load_transformer
 from unsway.runtime import seed_everything
-from unsway.steering.config import load_phase4_config
+from unsway.steering.config import load_phase4_config, resolve_smoke_artifacts
 from unsway.steering.evaluation import run_frozen_test, run_validation_sweep
 from unsway.steering.interventions import build_directions
 
@@ -41,7 +41,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     )
-    config = load_phase4_config(args.config)
+    config = resolve_smoke_artifacts(load_phase4_config(args.config))
     seed_everything(config.seed)
     directions = build_directions(config)
     LOGGER.info(

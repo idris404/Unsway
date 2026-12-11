@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast
 
 import yaml
 
 from unsway.config import DevicePreference, DTypeName, ModelConfig
+from unsway.data.source import sha256_file
 
 InterventionKind = Literal["sae_feature", "raw_neuron", "random_direction"]
 
@@ -78,6 +80,7 @@ class Phase4Config:
     model: ModelConfig
     steering: SteeringConfig
     output: Phase4Output
+    smoke_artifacts: bool = False
 
 
 def _mapping(value: object, section: str) -> dict[str, Any]:
@@ -127,6 +130,7 @@ def load_phase4_config(path: str | Path) -> Phase4Config:
     model = _mapping(root.get("model"), "model")
     steering = _mapping(root.get("steering"), "steering")
     output = _mapping(root.get("output"), "output")
+    smoke_artifacts = root.get("smoke_artifacts", False) is True
     device = str(model.get("device", "auto"))
     dtype = str(model.get("dtype", "float32"))
     if device not in {"auto", "cuda", "mps", "cpu"}:
@@ -144,11 +148,23 @@ def load_phase4_config(path: str | Path) -> Phase4Config:
                 inputs["behavior_predictions_sha256"], "Behavior predictions"
             ),
             sae_path=Path(str(inputs["sae_path"])),
-            sae_sha256=_checksum(inputs["sae_sha256"], "SAE"),
+            sae_sha256=(
+                "auto"
+                if smoke_artifacts and inputs["sae_sha256"] == "auto"
+                else _checksum(inputs["sae_sha256"], "SAE")
+            ),
             training_report_path=Path(str(inputs["training_report_path"])),
-            training_report_sha256=_checksum(inputs["training_report_sha256"], "Training report"),
+            training_report_sha256=(
+                "auto"
+                if smoke_artifacts and inputs["training_report_sha256"] == "auto"
+                else _checksum(inputs["training_report_sha256"], "Training report")
+            ),
             feature_report_path=Path(str(inputs["feature_report_path"])),
-            feature_report_sha256=_checksum(inputs["feature_report_sha256"], "Feature report"),
+            feature_report_sha256=(
+                "auto"
+                if smoke_artifacts and inputs["feature_report_sha256"] == "auto"
+                else _checksum(inputs["feature_report_sha256"], "Feature report")
+            ),
         ),
         model=ModelConfig(
             name=str(model["name"]),
@@ -170,6 +186,7 @@ def load_phase4_config(path: str | Path) -> Phase4Config:
             validation_report_path=Path(str(output["validation_report_path"])),
             test_report_path=Path(str(output["test_report_path"])),
         ),
+        smoke_artifacts=smoke_artifacts,
     )
     if config.steering.layer < 0:
         raise ValueError("Steering layer must be non-negative")
@@ -210,3 +227,36 @@ def load_phase4_config(path: str | Path) -> Phase4Config:
             if target.match_strength_to is not None:
                 raise ValueError("Matched strengths cannot form a chain")
     return config
+
+
+def resolve_smoke_artifacts(config: Phase4Config) -> Phase4Config:
+    """Bind a smoke run to its generated Phase 3 artifacts and selected features."""
+    if not config.smoke_artifacts:
+        return config
+    inputs = config.inputs
+    sae_sha256 = sha256_file(inputs.sae_path)
+    training = json.loads(inputs.training_report_path.read_text(encoding="utf-8"))
+    features = json.loads(inputs.feature_report_path.read_text(encoding="utf-8"))
+    if training["artifact"]["sha256"] != sae_sha256:
+        raise ValueError("Smoke training report does not identify the generated SAE")
+    if features["sae_artifact_sha256"] != sae_sha256:
+        raise ValueError("Smoke feature report does not identify the generated SAE")
+    resolved_inputs = replace(
+        inputs,
+        sae_sha256=sae_sha256,
+        training_report_sha256=sha256_file(inputs.training_report_path),
+        feature_report_sha256=sha256_file(inputs.feature_report_path),
+    )
+    top_feature = int(features["top_features"][0]["train"]["feature_index"])
+    baseline_neuron = int(features["raw_neuron_baseline"]["dimension"])
+    interventions = tuple(
+        replace(item, index=top_feature if item.kind == "sae_feature" else baseline_neuron)
+        if item.kind != "random_direction"
+        else item
+        for item in config.steering.interventions
+    )
+    return replace(
+        config,
+        inputs=resolved_inputs,
+        steering=replace(config.steering, interventions=interventions),
+    )
